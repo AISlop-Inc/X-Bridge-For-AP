@@ -1,4 +1,5 @@
-import { actorDocument, contentType } from '../activityPub.ts';
+import { accepts } from 'hono/accepts';
+import { actorDocument, contentType, xProfileUrl } from '../activityPub.ts';
 import { allowedMedia, avatarSource, mediaKey, proxyMedia } from '../media.ts';
 import { respond, type Routes } from './shared.ts';
 
@@ -29,6 +30,18 @@ export function registerActors({ app, db, accounts, transport, origin }: Routes)
     app.get('/users/:id', c => {
         const account = accountById(c.req.param('id'));
         if (!account) return c.notFound();
+
+        const format = accepts(c, {
+            header: 'Accept',
+            supports: [contentType, 'application/ld+json', 'application/json', 'text/html'],
+            default: contentType,
+        });
+        if (format === 'text/html') {
+            c.header('Vary', 'Accept');
+            c.header('Cache-Control', 'no-store');
+            return c.redirect(xProfileUrl(account.handle), 302);
+        }
+
         const source = avatarSource(account.avatar);
         const avatar = source && allowedMedia(source)
             ? `${actorId(account.id)}/media/${mediaKey(source)}` : null;

@@ -84,6 +84,19 @@ test('WebFinger resolves public handles on demand and rejects invalid names befo
     assert.equal((await find('bad/name')).status, 404);
     assert.equal((await find('private')).status, 404);
     assert.equal((await find('Other_User')).status, 200);
+    const browser = { headers: { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' } };
+    const redirect = await app.request(actor, browser);
+    assert.equal(redirect.status, 302);
+    assert.equal(redirect.headers.get('location'), 'https://x.com/other_user');
+    assert.equal(redirect.headers.get('vary'), 'Accept');
+    assert.equal(redirect.headers.get('cache-control'), 'no-store');
+    assert.equal((await app.request(`${origin}/users/999`, browser)).status, 404);
+
+    for (const Accept of ['application/activity+json', 'application/ld+json; profile="https://www.w3.org/ns/activitystreams"', '*/*', 'text/html;q=0']) {
+        const response = await app.request(actor, { headers: { Accept } });
+        assert.equal(response.status, 200);
+        assert.equal((await response.json() as { id: string }).id, actor);
+    }
     assert.deepEqual(calls, ['private', 'other_user']);
 });
 

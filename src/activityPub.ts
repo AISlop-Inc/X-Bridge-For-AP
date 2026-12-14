@@ -7,8 +7,12 @@ export const publicAudience = `${context}#Public`;
 export const contentType = 'application/activity+json';
 export const linkedData = `application/ld+json; profile="${context}"`;
 
+export function xProfileUrl(handle: string) {
+    return `https://x.com/${encodeURIComponent(handle)}`;
+}
+
 export function actorDocument(actor: string, profile: Profile, publicKeyPem: string, publicKeyMultibase: string) {
-    const profileUrl = `https://x.com/${encodeURIComponent(profile.handle)}`;
+    const profileUrl = xProfileUrl(profile.handle);
     return {
         '@context': [
             context,

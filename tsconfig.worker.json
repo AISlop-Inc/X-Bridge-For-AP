@@ -1,0 +1,6 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": { "module": "ESNext", "moduleResolution": "Bundler" },
+    "include": ["src/worker.ts", ".cloudflare/types/index.d.ts"],
+    "exclude": []
+}

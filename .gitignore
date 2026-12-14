@@ -1,0 +1,8 @@
+node_modules/
+.env
+credentials*.json
+.credential-key
+*.sqlite*
+.cloudflare/
+.cf/
+dist/

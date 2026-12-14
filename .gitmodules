@@ -1,0 +1,3 @@
+[submodule "fxembed"]
+	path = fxembed
+	url = https://github.com/FxEmbed/FxEmbed.git

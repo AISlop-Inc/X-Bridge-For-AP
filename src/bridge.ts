@@ -153,7 +153,7 @@ export function createBridge(db: Pick<DatabaseSync, 'exec' | 'prepare'>, setting
 <html lang="ja">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TypeAny X Bridge｜フォローと配信停止の方法</title>
+<title>X-Bridge-For-AP｜フォローと配信停止の方法</title>
 <style>
 body{font:1rem/1.8 system-ui,sans-serif;max-width:42rem;margin:8vh auto;padding:0 1.25rem;color:#202c37}
 h1{font-size:1.6rem;line-height:1.45}h2{font-size:1.15rem;margin-top:2rem}
@@ -161,12 +161,12 @@ code{display:block;background:#eff6f5;color:#07594e;padding:1rem;font-size:1.05r
 a{color:#07594e}section{border-top:1px solid #d5dfdf;margin-top:2rem}
 </style>
 <main>
-<h1>TypeAny X Bridge</h1>
-<p>Xの公開投稿を、TypeAnyなどのホームタイムラインで読めます。</p>
+<h1>X-Bridge-For-AP</h1>
+<p>Xの公開投稿を、ActivityPubに対応したサービスのホームタイムラインで読めます。</p>
 <nav><a href="#follow">フォローする</a>　<a href="#opt-out">自分の投稿の配信を止める</a></nav>
 <section id="follow">
 <h2>フォローする方法</h2>
-<p>TypeAnyで「@Xのユーザー名@${host}」を検索し、プロフィールからフォローしてください。</p>
+<p>お使いのサービスで「@Xのユーザー名@${host}」を検索し、プロフィールからフォローしてください。</p>
 </section>
 <section id="opt-out">
 <h2>自分の投稿の配信を止める方法（オプトアウト）</h2>

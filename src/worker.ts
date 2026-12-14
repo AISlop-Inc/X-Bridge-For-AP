@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { StatementSync } from 'node:sqlite';
 import { createBridge } from './bridge.ts';
-import { publicTwitter } from './twitter.ts';
+import { publicTwitter } from './twitter/public.ts';
 
 function database(sql: SqlStorage) {
     return {
@@ -19,23 +19,38 @@ function database(sql: SqlStorage) {
     };
 }
 
+const fetchWithMediaCache: typeof fetch = (input, init) => {
+    const url = new URL(String(input));
+    const isMedia = url.hostname === 'pbs.twimg.com' || url.hostname === 'video.twimg.com';
+    const isRead = init?.method === 'GET' || init?.method === 'HEAD';
+    if (!isMedia || !isRead) return fetch(input, init);
+
+    return fetch(input, {
+        ...init,
+        cf: { cacheEverything: true, cacheTtlByStatus: { '200': 3600, '400-599': 0 } },
+    });
+};
+
 export class BridgeStore extends DurableObject<Env> {
-    private bridge = createBridge(database(this.ctx.storage.sql), {
-        origin: this.env.BRIDGE_ORIGIN,
-    }, publicTwitter(fetch, (account, post) => this.ctx.storage.sql.exec(
-        'SELECT 1 FROM revokedOptOuts WHERE account=? AND post=?', account, post,
-    ).toArray().length > 0), (input, init) => {
-        const url = new URL(String(input));
-        if ((init?.method === 'GET' || init?.method === 'HEAD') &&
-            (url.hostname === 'pbs.twimg.com' || url.hostname === 'video.twimg.com')) {
-            return fetch(input, { ...init, cf: { cacheEverything: true, cacheTtlByStatus: { '200': 3600, '400-599': 0 } } });
-        }
-        return fetch(input, init);
-    }, fn => this.ctx.storage.transactionSync(fn));
+    private readonly bridge;
 
     constructor(ctx: DurableObjectState, env: Env) {
         super(ctx, env);
-        ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS revokedOptOuts (account TEXT, post TEXT, PRIMARY KEY(account, post))');
+        const { sql } = ctx.storage;
+        sql.exec('CREATE TABLE IF NOT EXISTS revokedOptOuts (account TEXT, post TEXT, PRIMARY KEY(account, post))');
+
+        const twitter = publicTwitter(fetch, (account, post) => {
+            const query = 'SELECT 1 FROM revokedOptOuts WHERE account=? AND post=?';
+            return sql.exec(query, account, post).toArray().length > 0;
+        });
+
+        this.bridge = createBridge(
+            database(sql),
+            { origin: env.BRIDGE_ORIGIN },
+            twitter,
+            fetchWithMediaCache,
+            fn => ctx.storage.transactionSync(fn),
+        );
     }
 
     async fetch(request: Request) {
@@ -67,10 +82,13 @@ export class BridgeStore extends DurableObject<Env> {
     }
 }
 
+// The original namespace key holds the Actor keys and opt-out history across domain changes.
+const storeName = 'https://typeany-x-bridge.mattya.workers.dev';
+
 export default {
     fetch(request: Request, env: Env, ctx: ExecutionContext) {
         if (new URL(request.url).origin !== env.BRIDGE_ORIGIN) return new Response(null, { status: 404 });
-        // The original namespace key holds the Actor keys and opt-out history across domain changes.
-        return ctx.exports.BridgeStore.getByName('https://typeany-x-bridge.mattya.workers.dev').fetch(request);
+        const store = ctx.exports.BridgeStore.getByName(storeName);
+        return store.fetch(request);
     },
 };

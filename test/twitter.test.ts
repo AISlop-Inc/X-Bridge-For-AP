@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { optOutCode, publicTwitter, requestsOptOut, twitterProvider, withFallback, xOnlyFetch } from '../src/twitter.ts';
+import { optOutCode, requestsOptOut } from '../src/twitter.ts';
+import { publicTwitter } from '../src/twitter/public.ts';
+import { twitterProvider } from '../src/twitter/graphql.ts';
+import { withFallback, xOnlyFetch } from '../src/twitter/provider.ts';
 import type { APITwitterStatus } from '@fxembed/atmosphere/types/api-schemas';
 import { createActivity } from '../src/activityPub.ts';
 

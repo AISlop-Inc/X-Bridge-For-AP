@@ -5,7 +5,7 @@ import { lookup } from 'node:dns';
 import { Agent } from 'undici';
 import ipaddr from 'ipaddr.js';
 import { createBridge } from './bridge.ts';
-import { createTwitter, xOnlyFetch } from './twitter.ts';
+import { createTwitter, xOnlyFetch } from './twitter/provider.ts';
 
 function required(name: string) {
     const value = process.env[name]?.trim();

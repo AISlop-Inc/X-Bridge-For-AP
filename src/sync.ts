@@ -89,13 +89,15 @@ export function createSync(db: Database, transaction: Transaction, accounts: Acc
         return quotes;
     }
 
-    function storePost(account: Account, post: Post, resolvedQuote?: Quote) {
+    function storePost(account: Account, post: Post, deliveryStart: number, resolvedQuote?: Quote) {
         const actor = actorId(account.id);
         const sources = post.media.filter(item => allowedMedia(item.url));
         const media = sources.map(item => ({ ...item, url: `${actor}/media/${mediaKey(item.url)}` }));
         const quote = post.quote && !optedOut(post.quote.authorId) ? post.quote : undefined;
         const note = quote && resolvedQuote;
-        const body = JSON.stringify(createActivity(actor, { ...post, media, quote }, note?.id));
+        // Stamp live Notes once, before fan-out. Keep X time for history, retention and follow eligibility.
+        const published = post.published >= deliveryStart ? Date.now() : post.published;
+        const body = JSON.stringify(createActivity(actor, { ...post, published, media, quote }, note?.id));
         const inserted = db.prepare('INSERT OR IGNORE INTO posts VALUES(?,?,?,?)')
             .run(account.id, post.id, post.published, body);
         if (!inserted.changes) return;
@@ -143,10 +145,12 @@ export function createSync(db: Database, transaction: Transaction, accounts: Acc
             if (optedOut(account.id)) return;
             if (mode.kind === 'poll' && !db.prepare('SELECT 1 FROM polling WHERE account=?').get(account.id)) return;
 
+            const first = db.prepare('SELECT min(start) AS start FROM follows WHERE account=?').get(account.id);
+            const deliveryStart = Number(first?.start ?? Infinity);
             let lastActive = mode.kind === 'poll' ? mode.lastActive : 0;
             for (const post of posts) {
                 lastActive = Math.max(lastActive, post.published);
-                storePost(account, post, quotes.get(post.id));
+                storePost(account, post, deliveryStart, quotes.get(post.id));
             }
 
             if (mode.kind === 'backfill') {

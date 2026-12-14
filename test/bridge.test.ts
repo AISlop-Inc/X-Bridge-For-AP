@@ -35,8 +35,9 @@ test('Outbox backfills recent home posts before Follow without sending or starti
     const outbox = `${actor}/outbox`;
     const root = await (await app.request(outbox)).json() as { first: string; totalItems: number };
     assert.equal(root.totalItems, 1);
-    const page = await (await app.request(root.first)).json() as { orderedItems: { object: { id: string } }[] };
+    const page = await (await app.request(root.first)).json() as { orderedItems: { object: { id: string; published: string } }[] };
     assert.equal(page.orderedItems[0].object.id, `${actor}/notes/99`);
+    assert.equal(page.orderedItems[0].object.published, new Date(recent.published).toISOString());
     assert.equal((await app.request(`${actor}/notes/99`)).status, 200);
     assert.equal(reads, 2);
     assert.equal(nextWake(), recent.published + 7 * 86400_000);
@@ -144,13 +145,16 @@ test('WebFinger → signed Follow → Accept → new posts only → signed Undo'
         assert.equal((await app.request(inbox, { method: 'POST', headers, body })).status, 202);
     }
     await deliver();
-    const start = Number(db.prepare('SELECT start FROM follows').get()!.start);
+    const start = Date.now() - 300_000;
+    db.prepare('UPDATE follows SET start=?').run(start);
     posts.push(
         { id: '1', text: 'old', published: start - 1, sensitive: false, media: [] },
         { id: '2', text: '<new>', published: start, sensitive: false, media: [{ type: 'Video', url: video }],
             quote: { id: '77', authorId: '55', handle: 'bob', text: '<quoted> & text', published: start - 60000 } },
     );
+    const beforeQueue = Date.now();
     await poll(start);
+    const afterQueue = Date.now();
     await poll(start + 1000);
     assert.equal(polls, 3);
     await deliver();
@@ -172,6 +176,11 @@ test('WebFinger → signed Follow → Accept → new posts only → signed Undo'
             assert.ok(await verifyObject(Accept, message, { documentLoader: loader }));
         } else {
             assert.equal(message.object.content, '<p>&lt;new&gt;</p>');
+            assert.equal(message.published, message.object.published);
+            const published = Date.parse(message.object.published);
+            assert.ok(published >= beforeQueue && published <= afterQueue);
+            const stored = await (await app.request(message.object.id)).json() as { published: string };
+            assert.equal(stored.published, message.published);
             quoteUrl = message.object.quoteUrl;
             assert.equal(message.object._misskey_quote, quoteUrl);
             assert.ok(quoteUrl.startsWith(`${origin}/users/55/quotes/`));

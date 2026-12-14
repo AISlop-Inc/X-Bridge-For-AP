@@ -162,6 +162,7 @@ a{color:#07594e}section{border-top:1px solid #d5dfdf;margin-top:2rem}
 </style>
 <main>
 <h1>X-Bridge-For-AP</h1>
+<p lang="en">for Educational purposes only</p>
 <p>Xの公開投稿を、ActivityPubに対応したサービスのホームタイムラインで読めます。</p>
 <nav><a href="#follow">フォローする</a>　<a href="#opt-out">自分の投稿の配信を止める</a></nav>
 <section id="follow">

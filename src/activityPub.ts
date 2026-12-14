@@ -8,14 +8,27 @@ export const contentType = 'application/activity+json';
 export const linkedData = `application/ld+json; profile="${context}"`;
 
 export function actorDocument(actor: string, profile: Profile, publicKeyPem: string, publicKeyMultibase: string) {
-    const url = `https://x.com/${profile.handle}`;
+    const profileUrl = `https://x.com/${encodeURIComponent(profile.handle)}`;
     return {
-        '@context': [context, 'https://w3id.org/security/v1', integrityContext, 'https://www.w3.org/ns/did/v1', multikeyContext],
+        '@context': [
+            context,
+            'https://w3id.org/security/v1',
+            integrityContext,
+            'https://www.w3.org/ns/did/v1',
+            multikeyContext,
+            { PropertyValue: 'http://schema.org#PropertyValue', value: 'http://schema.org#value' },
+        ],
         id: actor,
         type: 'Service',
         preferredUsername: profile.handle,
         name: profile.name,
-        url,
+        // Misskey requires the profile URL and Actor ID to share a host on refresh.
+        url: actor,
+        attachment: [{
+            type: 'PropertyValue',
+            name: 'X',
+            value: `<a href="${profileUrl}">${profileUrl}</a>`,
+        }],
         icon: profile.avatar?.startsWith(`${actor}/media/`)
             ? { type: 'Image', url: profile.avatar } : undefined,
         inbox: `${actor}/inbox`,

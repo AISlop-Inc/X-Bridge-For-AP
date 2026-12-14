@@ -130,6 +130,8 @@ test('WebFinger → signed Follow → Accept → new posts only → signed Undo'
     assert.equal(descriptor.links[0].href, actor);
     const document = await (await app.request(actor)).json() as ReturnType<typeof actorDocument> & { summary?: string };
     assert.equal(document.name, 'Alice');
+    assert.equal(new URL(document.url).host, new URL(document.id).host);
+    assert.match(document.attachment[0].value, /href="https:\/\/x\.com\/alice"/);
     assert.equal(document.summary, undefined);
     assert.match(document.assertionMethod[0].publicKeyMultibase, /^z6Mk/);
     assert.equal((await app.request(`${actor}/outbox`)).status, 200);
